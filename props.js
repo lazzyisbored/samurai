@@ -271,9 +271,9 @@ function wheel(parent, x, y, z, radius, spokes = false) {
   }
 }
 
-export function scooter(parent, x, z, yaw) {
+export function scooter(parent, x, z, yaw, paint = 0xbac5a6) {
   const ride = group(parent, [x, .025, z], yaw)
-  const green = surface(0xbac5a6, { roughness: .37, metalness: .14 })
+  const green = surface(paint, { roughness: .40, metalness: .10 })
   const leather = surface(0x805538, { roughness: .74 })
   wheel(ride, 0, .257, -.59, .179)
   wheel(ride, 0, .257, .59, .179)
@@ -295,7 +295,7 @@ export function scooter(parent, x, z, yaw) {
   oval(ride, steel, [0, 1.006, .422], [.116, .105, .114])
   oval(ride, lamp, [0, 1.006, .501], [.085, .078, .048])
   oval(ride, copper, [0, .614, -.799], [.081, .039, .031])
-  rod(ride, darkSteel, [-.13, .343, -.18], [-.24, .014, -.22], .020)
+  return ride
 }
 
 export function bicycle(parent, x, y, z, yaw, color) {

@@ -3,34 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#17372e">
-  <title>Halte Pelabuhan</title>
+  <meta name="theme-color" content="#29574a">
+  <title>Jalan Pesisir</title>
   <link rel="icon" href="./harbor.png" type="image/png">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main id="diorama" aria-label="Diorama 3D halte di tepi pelabuhan">
-    <canvas id="view" tabindex="0" aria-label="Pemandangan pelabuhan yang dapat diputar" aria-describedby="help"></canvas>
+  <main id="diorama" aria-label="Tur skuter di pedesaan pesisir">
+    <canvas id="view" tabindex="0" aria-label="Jalan pesisir 3D" aria-describedby="help"></canvas>
     <header class="nameplate">
-      <h1>Halte Pelabuhan</h1>
+      <h1>Jalan Pesisir</h1>
     </header>
     <div class="controls" id="controls" hidden>
-      <button type="button" id="walk" aria-pressed="false">Jalan-jalan</button>
+      <button type="button" id="play" aria-pressed="false">Mulai jalan</button>
       <span class="divider" aria-hidden="true"></span>
-      <div class="angles" role="group" aria-label="Sudut kamera">
-        <button type="button" data-angle="oblique" aria-pressed="true">Serong</button>
-        <button type="button" data-angle="front" aria-pressed="false">Depan</button>
-      </div>
-      <span class="divider" aria-hidden="true"></span>
-      <button type="button" class="reset" id="reset" aria-label="Atur ulang kamera" title="Atur ulang kamera (Home)">↺</button>
+      <button type="button" class="reset" id="reset" aria-label="Kembali ke awal" title="Kembali ke awal">↺</button>
+    </div>
+    <div id="direction-pad" class="direction-pad" role="group" aria-label="Arah skuter" hidden>
+      <button type="button" data-walk-key="w" aria-label="Maju">↑</button>
+      <button type="button" data-walk-key="a" aria-label="Belok kiri">←</button>
+      <button type="button" data-walk-key="s" aria-label="Rem atau mundur">↓</button>
+      <button type="button" data-walk-key="d" aria-label="Belok kanan">→</button>
     </div>
     <p class="help" id="help">
-      <span class="walk-help" hidden>Klik atau ketuk jalan untuk melangkah</span>
-      <span class="mouse-help">Seret untuk memutar <span aria-hidden="true">·</span> Gulir untuk zoom</span>
-      <span class="touch-help">Geser untuk memutar <span aria-hidden="true">·</span> Cubit untuk zoom</span>
+      <span class="mouse-help">WASD atau tombol panah untuk berkendara</span>
+      <span class="touch-help">Tahan tombol arah untuk berkendara</span>
     </p>
-    <div id="status" role="status"><span class="loading"></span> Memuat pelabuhan…</div>
-    <noscript>Aktifkan JavaScript untuk melihat diorama.</noscript>
+    <div id="status" role="status"><span class="loading"></span> Memuat jalan pesisir…</div>
+    <noscript>Aktifkan JavaScript untuk bermain.</noscript>
   </main>
   <script type="module" src="./main.js"></script>
 </body>
