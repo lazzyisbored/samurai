@@ -48,8 +48,10 @@ function corrugated(parent, width, depth, front, back, tint = roofSteel) {
   mesh(parent, geometry, tint)
 }
 
-export function passenger(parent, x, y, z) {
-  const person = group(parent, [x, y, z], -.08)
+export function passenger(parent, x, y, z, standing = false) {
+  const actor = group(parent, [x, y, z], -.08)
+  const person = group(actor, [0, standing ? .36 : 0, 0])
+  const legs = []
   const skin = surface(0xd99470)
   const blush = surface(0xc0755f)
   const hair = surface(0x323735)
@@ -64,10 +66,19 @@ export function passenger(parent, x, y, z) {
   oval(person, ivory, [0, .665, .029], [.142, .067, .118])
   box(person, tan, [0, .454, .125], [.018, .32, .014])
   for (const side of [-1, 1]) {
-    oval(person, pants, [side * .111, .27, .089], [.092, .089, .191])
-    rod(person, pants, [side * .12, .257, .213], [side * .14, .08, .236], .066, .061)
-    oval(person, ivory, [side * .14, .069, .233], [.063, .069, .062])
-    oval(person, boot, [side * .142, .016, .275], [.077, .060, .122])
+    if (standing) {
+      const leg = group(actor, [side * .102, .60, .020])
+      legs.push(leg)
+      oval(leg, pants, [0, -.149, 0], [.091, .221, .088])
+      rod(leg, pants, [0, -.281, .003], [0, -.488, .006], .069, .057)
+      oval(leg, ivory, [0, -.490, .012], [.060, .065, .063])
+      oval(leg, boot, [0, -.541, .067], [.079, .059, .125])
+    } else {
+      oval(person, pants, [side * .111, .27, .089], [.092, .089, .191])
+      rod(person, pants, [side * .12, .257, .213], [side * .14, .08, .236], .066, .061)
+      oval(person, ivory, [side * .14, .069, .233], [.063, .069, .062])
+      oval(person, boot, [side * .142, .016, .275], [.077, .060, .122])
+    }
     rod(person, jacket, [side * .173, .598, -.018], [side * .23, .361, .077], .076, .062)
     rod(person, jacket, [side * .23, .361, .077], [side * .155, .324, .198], .061, .055)
     oval(person, skin, [side * .145, .317, .204], [.059, .053, .061])
@@ -79,7 +90,8 @@ export function passenger(parent, x, y, z) {
   for (const side of [-1, 1]) {
     oval(head, skin, [side * .175, -.015, .038], [.047, .060, .057])
     oval(head, hair, [side * .163, .042, .014], [.061, .138, .109]).rotation.z = side * .20
-    oval(head, ink, [side * .063, .006, .195], [.017, .025, .012])
+    oval(head, ink, [side * .063, .006, .195], [.019, .026, .012])
+    oval(head, ivory, [side * .063 - .004, .015, .205], [.005, .006, .004])
     oval(head, blush, [side * .104, -.051, .179], [.031, .012, .010]).rotation.y = side * .35
   }
   oval(head, skin, [0, -.028, .200], [.026, .029, .032])
@@ -89,6 +101,7 @@ export function passenger(parent, x, y, z) {
   oval(head, hat, [.049, .312, -.047], [.063, .064, .061])
   softBox(person, bag, [.265, .275, -.020], [.126, .241, .205], .037).rotation.z = -.16
   rod(person, bag, [-.09, .643, .137], [.251, .375, .147], .018)
+  return { actor, legs }
 }
 
 export function shelter(parent, x, y, z) {
@@ -125,7 +138,6 @@ export function shelter(parent, x, y, z) {
     oval(frame, steel, [x, 2.556, .95], [.023, .012, .024])
   }
 
-  passenger(frame, .56, .62, .469)
   return frame
 }
 
@@ -191,10 +203,12 @@ export function boat(parent, x, z, yaw, hullColor, awningColor, scale = 1) {
   const fiberglass = surface(0xeee4c8, { roughness: .48, side: THREE.DoubleSide })
   const liner = surface(0xcfc7ab, { roughness: .62, side: THREE.DoubleSide })
   const canvas = surface(awningColor, { side: THREE.DoubleSide, roughness: .93 })
+  const piping = surface(new THREE.Color(awningColor).multiplyScalar(.81))
   hullBand(hull, paintedHull, [-.26, .54, .84], [.115, .926, .968])
   hullBand(hull, fiberglass, [.115, .926, .968], [.375, 1, 1])
   hullBand(hull, paintedHull, [.131, .933, .971], [.168, .948, .979])
   hullBand(hull, fiberglass, [.365, 1.012, 1.012], [.394, 1.009, 1.012])
+  hullBand(hull, fiberglass, [.394, 1.009, 1.012], [.390, .914, .923])
   hullBand(hull, liner, [.390, .914, .923], [.109, .819, .865])
 
   for (let i = 0; i < 7; i++) {
@@ -225,6 +239,13 @@ export function boat(parent, x, z, yaw, hullColor, awningColor, scale = 1) {
   roof.setIndex(shelterIndex)
   roof.computeVertexNormals()
   mesh(hull, roof, canvas)
+  for (const z of [-1.045, .302]) {
+    const edge = z < 0 ? .716 : .839
+    cable(hull, piping, Array.from({ length: 9 }, (_, i) => {
+      const position = i / 8
+      return [(position - .5) * 1.51, edge + .143 * Math.sin(position * Math.PI), z]
+    }), .017, 18)
+  }
   for (const side of [-1, 1]) {
     rod(hull, steel, [side * .55, .395, .337], [side * .735, .828, .300], .019)
     rod(hull, steel, [side * .55, .39, -.993], [side * .73, .711, -1.029], .019)
@@ -232,6 +253,8 @@ export function boat(parent, x, z, yaw, hullColor, awningColor, scale = 1) {
     oval(hull, ivory, [side * .777, .218, -.710], [.065, .163, .067])
   }
   ring(hull, sisal, [.28, .328, .765], .115, .033, [-Math.PI / 2, 0, 0], 20)
+  rod(hull, darkSteel, [-.097, .423, 1.404], [.097, .423, 1.404], .017)
+  for (const x of [-.061, .061]) rod(hull, steel, [x, .386, 1.404], [x, .427, 1.404], .019)
   return hull
 }
 

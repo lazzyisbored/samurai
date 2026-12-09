@@ -42,7 +42,9 @@ export function asphaltTexture() {
       const y = random() * h
       const size = .5 + random() * 2.4
       ctx.fillStyle = ["#31363a5e", "#8f969054", "#424b4c84", "#d8e1da40"][i % 4]
-      ctx.fillRect(x, y, size, size * .70)
+      ctx.beginPath()
+      ctx.ellipse(x, y, size, size * .57, random() * Math.PI, 0, Math.PI * 2)
+      ctx.fill()
     }
     grain(ctx, w, h, 28, 23)
   })
@@ -50,6 +52,7 @@ export function asphaltTexture() {
 
 export function paverTexture() {
   return painted(512, 512, (ctx, w, h) => {
+    const random = makeRandom(731)
     ctx.fillStyle = "#555c58"
     ctx.fillRect(0, 0, w, h)
     const tones = ["#9fa49b", "#aaa99d", "#929c97", "#b1b1a4", "#a3a9a2", "#969b90", "#b1b1a9", "#9da49f"]
@@ -65,9 +68,31 @@ export function paverTexture() {
         gradient.addColorStop(1, "#797f75")
         ctx.fillStyle = gradient
         ctx.fillRect(left + 2, top + 2, size - 4, size - 4)
+        for (let mark = 0; mark < 7; mark++) {
+          const centerX = left + 8 + random() * (size - 16)
+          const centerY = top + 8 + random() * (size - 16)
+          const radius = 4 + random() * 18
+          const patch = ctx.createRadialGradient(centerX, centerY, .1, centerX, centerY, radius)
+          patch.addColorStop(0, mark % 2 ? "#57655d32" : "#eff0d838")
+          patch.addColorStop(1, "#6d756900")
+          ctx.fillStyle = patch
+          ctx.fillRect(left + 2, top + 2, size - 4, size - 4)
+        }
       }
     }
     grain(ctx, w, h, 25, 9)
+  })
+}
+
+export function lanePaint() {
+  return painted(128, 64, (ctx, w, h) => {
+    const random = makeRandom(643)
+    ctx.fillStyle = "#f2f1e4"
+    ctx.fillRect(0, 0, w, h)
+    for (let i = 0; i < 195; i++) {
+      ctx.fillStyle = i % 3 ? "#777c7245" : "#5b625877"
+      ctx.fillRect(random() * w, random() * h, .6 + random() * 2.6, .5 + random() * 1.7)
+    }
   })
 }
 

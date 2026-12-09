@@ -1,17 +1,20 @@
 import * as THREE from "./vendor/three.module.min.js"
 import { makeWorld } from "./world.js"
+import { walkingMode } from "./walk.js"
 
 const canvas = document.getElementById("view")
 const controls = document.getElementById("controls")
 const status = document.getElementById("status")
 const angleButtons = [...controls.querySelectorAll("[data-angle]")]
+const walkButton = document.getElementById("walk")
+const walkHelp = document.querySelector(".walk-help")
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)")
 
 const views = {
-  oblique: { yaw: .50, pitch: .87, zoom: 1.10 },
-  front: { yaw: .08, pitch: .73, zoom: 1.18 },
+  oblique: { yaw: .64, pitch: .82, zoom: 1.21 },
+  front: { yaw: .03, pitch: .71, zoom: 1.26 },
 }
-const aim = new THREE.Vector3(-.74, .78, .12)
+const aim = new THREE.Vector3(-1.26, .87, -.03)
 const distance = 28
 const requested = { ...views.oblique }
 const current = { ...views.oblique }
@@ -20,14 +23,16 @@ let renderer
 let camera
 let scene
 let world
+let walk
+let press
 let frameID = 0
 let previousTime = 0
 let animationTime = 0
 
 function lightWorld() {
-  scene.add(new THREE.HemisphereLight(0xfff7e7, 0x91a9a3, 2.25))
-  const sun = new THREE.DirectionalLight(0xffead0, 2.42)
-  sun.position.set(-11, 18, 9)
+  scene.add(new THREE.HemisphereLight(0xeaf5ff, 0xb9ae91, 1.87))
+  const sun = new THREE.DirectionalLight(0xffedd5, 2.87)
+  sun.position.set(-10, 17, 12)
   sun.target.position.set(-.8, 0, -.9)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
@@ -40,7 +45,7 @@ function lightWorld() {
   sun.shadow.normalBias = .024
   sun.shadow.bias = -.00018
   scene.add(sun, sun.target)
-  const bounce = new THREE.DirectionalLight(0xc3e1e1, .35)
+  const bounce = new THREE.DirectionalLight(0xc3e1ee, .51)
   bounce.position.set(8, 7, -10)
   scene.add(bounce)
 }
@@ -100,10 +105,18 @@ function pinchDistance() {
 function wireControls() {
   for (const button of angleButtons) button.addEventListener("click", () => changePreset(button.dataset.angle))
   document.getElementById("reset").addEventListener("click", () => changePreset("oblique"))
+  walkButton.addEventListener("click", () => {
+    const active = walk.toggle()
+    walkButton.setAttribute("aria-pressed", String(active))
+    walkHelp.hidden = !active
+    renderer.shadowMap.needsUpdate = true
+    if (active) canvas.focus()
+  })
 
   canvas.addEventListener("pointerdown", event => {
     if (event.pointerType === "mouse" && event.button !== 0) return
     canvas.setPointerCapture(event.pointerId)
+    press = pointers.size === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
   })
   canvas.addEventListener("pointermove", event => {
@@ -111,14 +124,30 @@ function wireControls() {
     if (!prior) return
     const width = pinchDistance()
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (walk.active && press) {
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < 5) return
+      press = undefined
+    }
     if (width > 4) {
       zoom(pinchDistance() / width)
     } else if (pointers.size === 1) {
       orbit((event.clientX - prior.x) * .0057, (event.clientY - prior.y) * .0049)
     }
   })
-  for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    canvas.addEventListener(eventName, event => pointers.delete(event.pointerId))
+  canvas.addEventListener("pointerup", event => {
+    if (press?.id === event.pointerId && walk.active) {
+      const bounds = canvas.getBoundingClientRect()
+      walk.choose((event.clientX - bounds.left) * 2 / bounds.width - 1,
+        1 - (event.clientY - bounds.top) * 2 / bounds.height, camera)
+    }
+    press = undefined
+    pointers.delete(event.pointerId)
+  })
+  for (const eventName of ["pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener(eventName, event => {
+      if (press?.id === event.pointerId) press = undefined
+      pointers.delete(event.pointerId)
+    })
   }
   canvas.addEventListener("wheel", event => {
     event.preventDefault()
@@ -126,7 +155,14 @@ function wireControls() {
       : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvas.clientHeight : 1
     zoom(Math.exp(-event.deltaY * scale * .00125))
   }, { passive: false })
+  canvas.addEventListener("keyup", event => walk.key(event, false))
+  canvas.addEventListener("blur", () => walk.clearKeys())
+  window.addEventListener("blur", () => walk.clearKeys())
   canvas.addEventListener("keydown", event => {
+    if (walk.key(event, true)) {
+      event.preventDefault()
+      return
+    }
     const actions = {
       ArrowLeft: () => orbit(-.18, 0),
       ArrowRight: () => orbit(.18, 0),
@@ -153,7 +189,7 @@ function moveWorld(time) {
   }
   for (const [index, bird] of world.birds.entries()) {
     const phase = time * (.20 + index * .1) + index * 4
-    bird.position.set(-8.67 - index * 2.63 + Math.sin(phase) * .58,
+    bird.position.set(-8.96 - index * 3.68 + Math.sin(phase) * .58,
       -.278 + .007 * Math.sin(time * 3 + index), 1.00 + index * 4.0 + Math.cos(phase) * .58)
     bird.rotation.y = Math.PI * .56 + Math.sin(phase) * .68 + index * 2.2
   }
@@ -166,6 +202,7 @@ function frame(time) {
   const easing = reduceMotion.matches ? 1 : 1 - Math.exp(-elapsed * 12)
   for (const key of ["yaw", "pitch", "zoom"]) current[key] += (requested[key] - current[key]) * easing
   moveWorld(animationTime)
+  walk.update(elapsed, current.yaw, reduceMotion.matches)
   updateCamera()
   renderer.render(scene, camera)
   frameID = requestAnimationFrame(frame)
@@ -189,7 +226,7 @@ async function start() {
   await document.fonts.ready
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = .95
+  renderer.toneMappingExposure = .98
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
@@ -199,6 +236,7 @@ async function start() {
   camera = new THREE.OrthographicCamera(-10, 10, 8, -8, .10, 130)
   lightWorld()
   world = makeWorld(scene)
+  walk = walkingMode(scene, world.seated, world.footShadow)
 
   canvas.addEventListener("webglcontextlost", event => {
     event.preventDefault()

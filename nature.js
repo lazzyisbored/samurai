@@ -3,8 +3,8 @@ import { makeRandom, painted } from "./textures.js"
 import { group, mesh, oval, rod, surface, tile } from "./modeling.js"
 
 const moss = surface(0x4f6435)
-const bark = surface(0x8b6241)
-const barkLight = surface(0xa2774a)
+const bark = surface(0x9e7351)
+const barkLight = surface(0xb6875b)
 const smallBark = surface(0x81704a)
 const white = surface(0xffedcb)
 const yellow = surface(0xe3a83c)
@@ -30,7 +30,7 @@ leafGeometry.setAttribute("position", new THREE.Float32BufferAttribute([
 leafGeometry.setIndex([8, 1, 0, 8, 2, 1, 8, 3, 2, 8, 4, 3, 8, 5, 4, 8, 6, 5, 8, 7, 6, 8, 0, 7])
 leafGeometry.computeVertexNormals()
 const leafMaterial = surface(0xffffff, { side: THREE.DoubleSide, roughness: .94 })
-const canopyMaterials = [0x30583f, 0x4f7549, 0x548052, 0x355f54, 0x698650, 0x7c8a49, 0x44795d].map(color => surface(color))
+const canopyMaterials = [0x386a53, 0x548050, 0x63916e, 0x417866, 0x79944e, 0x8d9955, 0x568b68].map(color => surface(color))
 
 export class Planting {
   constructor(seed) {
@@ -54,7 +54,7 @@ export class Planting {
       const spot = [x + ox * radii[0] * distance, y + vertical * radii[1] * distance, z + oz * radii[2] * distance]
       const normal = [ox, .5 + vertical * .75, oz]
       const color = canopyMaterials[colors[Math.floor(this.random() * colors.length)]].color.clone()
-      color.multiplyScalar(.8 + this.random() * .42)
+      color.multiplyScalar(.91 + this.random() * .24 + vertical * .09)
       this.leaves.push({ spot, normal, color, angle: this.random() * Math.PI * 2, size: size * (.59 + this.random() * .62) })
     }
   }
@@ -62,7 +62,7 @@ export class Planting {
   tree(parent, x, y, z, height, slim = false) {
     const radius = slim ? .12 : .29
     rod(parent, slim ? smallBark : bark, [x, y, z], [x + .13, y + height * .72, z - .08], radius, radius * .43)
-    const spread = slim ? .56 : 1.01
+    const spread = slim ? .59 : .94
     for (let branch = 0; branch < 6; branch++) {
       const angle = branch * 2.4 + .4
       const dx = Math.cos(angle) * spread * (.65 + this.random() * .58)
@@ -71,11 +71,11 @@ export class Planting {
       rod(parent, slim ? smallBark : barkLight, [x, y + dy * .61, z],
         [x + dx * .93, y + dy, z + dz * .95], radius * (slim ? .60 : .34), radius * .15)
       this.cluster(parent, [x + dx, y + dy + .29, z + dz],
-        [spread * .83, spread * (slim ? .86 : .95), spread * .81],
-        slim ? [1, 4, 6, 2] : [0, 3, 6, 2], slim ? 128 : 212, slim ? .18 : .34, !slim)
+        [spread * .83, spread * (slim ? 1.03 : .96), spread * .81],
+        slim ? [1, 4, 6, 2] : [0, 3, 6, 2], slim ? 145 : 272, slim ? .15 : .275, !slim)
     }
     this.cluster(parent, [x + .16, y + height - .08, z - .08],
-      [spread * .94, spread * 1.04, spread * .94], slim ? [6, 1, 4] : [6, 0, 3, 2], 201, slim ? .18 : .37, !slim)
+      [spread * .92, spread * 1.04, spread * .91], slim ? [6, 1, 4] : [6, 0, 3, 2], 231, slim ? .15 : .295, !slim)
     if (!slim) {
       for (let root = 0; root < 5; root++) {
         const angle = root * Math.PI * .4 + .27
@@ -166,16 +166,18 @@ export function waterSurface(parent) {
         float swells = sin(p.y * 11.2 - p.x * 1.4 + sin(p.x * 6.0 + t) * .8 + t);
         float crossWave = sin(p.x * 9.5 + p.y * 8.8 + cos(p.y * 3.8 - t) - t * .87);
         float turbulence = noise(p * 2.5 + vec2(t * .05, 0.0));
-        float shallows = smoothstep(-11.0, -4.8, p.x);
-        vec3 sea = mix(vec3(.026, .30, .37), vec3(.058, .37, .35), shallows);
+        float shallows = smoothstep(-11.8, -4.8, p.x);
+        vec3 sea = mix(vec3(.033, .26, .34), vec3(.051, .32, .32), shallows);
         sea += vec3(.015, .030, .022) * sin(p.y * .9 + cos(p.x) * .7);
         sea += vec3(.028, .078, .052) * turbulence;
         float ripple = smoothstep(.82, 1.0, swells * .62 + crossWave * .38);
         float glints = ripple * smoothstep(.33, .83, noise(p * 11.2 - vec2(t * .12, 0.)));
-        sea += vec3(.075, .145, .13) * glints;
+        sea += vec3(.057, .113, .121) * glints;
         float lace = cos(p.y * 31.5 + p.x * 15.2 + cos(p.x * 19.0 + t) * 1.3)
                    * sin(p.y * 23.2 - p.x * 27.1 + sin(p.y * 19.3 - t) * 1.5);
-        sea += vec3(.045, .072, .027) * smoothstep(.69, .97, lace) * (.4 + shallows * .51);
+        float speckle = noise(p * 43.0 + vec2(t * .1, -t * .2)) - .5;
+        sea += vec3(.079, .058, .021) * speckle * (.51 + shallows * .52);
+        sea += vec3(.068, .073, .022) * smoothstep(.61, .95, lace) * (.42 + shallows * .53);
         float shore = smoothstep(-5.45, -4.74, p.x);
         sea -= vec3(.03, .16, .14) * shore;
         float quayWave = exp(-abs(p.x + 4.81 + .045 * sin(p.y * 8.0 + t * 1.5)) * 38.0);
@@ -191,10 +193,11 @@ export function waterSurface(parent) {
 
 export function waterPlants(parent, x, z, seed) {
   const random = makeRandom(seed)
-  const leaves = [0x42745c, 0x5a8050, 0x3e685a, 0x5a8f6a].map(color => surface(color, { side: THREE.DoubleSide, roughness: .54 }))
-  const geometry = new THREE.CircleGeometry(1, 13, .27, Math.PI * 1.81)
-  for (let i = 0; i < 22; i++) {
-    const width = .055 + random() * .12
+  const leaves = [0x437779, 0x468177, 0x417474, 0x54897a].map(color =>
+    surface(color, { side: THREE.DoubleSide, roughness: .54 }))
+  const geometry = new THREE.CircleGeometry(1, 12, .27, Math.PI * 1.85)
+  for (let i = 0; i < 28; i++) {
+    const width = .033 + random() * .104
     const lily = mesh(parent, geometry, leaves[i % leaves.length],
       [x + (random() - .5) * 1.72, -.283 + random() * .008, z + (random() - .5) * 1.4], false)
     lily.rotation.set(-Math.PI / 2, 0, random() * Math.PI * 2)

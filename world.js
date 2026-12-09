@@ -1,12 +1,12 @@
 import * as THREE from "./vendor/three.module.min.js"
-import { asphaltTexture, makeRandom, painted, paverTexture, stopMarking } from "./textures.js"
+import { asphaltTexture, lanePaint, makeRandom, painted, paverTexture, stopMarking } from "./textures.js"
 import { batchStatic, box, cable, decals, group, mesh, ring, rod, round, surface, tile } from "./modeling.js"
-import { boat, bicycle, busSign, kiosk, lights, planks, pole, scooter, shelter, shop, streetClutter } from "./props.js"
+import { boat, bicycle, busSign, kiosk, lights, passenger, planks, pole, scooter, shelter, shop, streetClutter } from "./props.js"
 import { floatingBird, Planting, waterPlants, waterSurface } from "./nature.js"
 
 const quay = -4.72
-const pavingTop = .223
-const lime = surface(0xeae6d6)
+export const pavingTop = .223
+const lime = surface(0xe6e8e1, { map: lanePaint() })
 const stone = surface(0x93978e)
 const curb = [0xa2a49a, 0x9d9f94, 0xa8a99e, 0xabad9d].map(color => surface(color))
 const masonry = [0x747e76, 0x879188, 0x6c7873, 0x818a7e].map(color => surface(color))
@@ -15,6 +15,7 @@ const cedar = surface(0x876951)
 const cedarEdge = surface(0xa07d5d)
 const greenIron = surface(0x435e4b, { roughness: .61, metalness: .26 })
 const bronze = surface(0x64695b, { metalness: .54 })
+const deckNail = surface(0x676052, { metalness: .28 })
 const shadow = new THREE.MeshBasicMaterial({
   map: painted(128, 128, (ctx, w, h) => {
     const gradient = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2)
@@ -32,7 +33,7 @@ function tiling(texture, width, depth, widthUnit, depthUnit = widthUnit) {
   const map = texture.clone()
   map.wrapS = map.wrapT = THREE.RepeatWrapping
   map.repeat.set(width / widthUnit, depth / depthUnit)
-  return surface(0xffffff, { map, roughness: .97 })
+  return surface(0xffffff, { map, bumpMap: map, bumpScale: .008, roughness: .97 })
 }
 
 function paving(parent, texture, x, z, width, depth, edging = true) {
@@ -122,6 +123,9 @@ function seafront(parent, planting) {
   for (let i = 0; i < 35; i++) {
     const x = quay - .16 - i * .29
     box(parent, deckMaterials[i % 5], [x, .052, -9.93], [.271, .206, 6.98 + Math.sin(i * .8) * .053])
+    for (const z of [-12.72, -10.3, -7.4, -6.72]) {
+      box(parent, deckNail, [x + .057, .156, z + (i % 3) * .016], [.023, .003, .023])
+    }
   }
   box(parent, cedar, [-9.72, -.022, -6.46], [10.16, .198, .21])
   box(parent, cedar, [-14.77, .018, -10.00], [.195, .251, 7.19])
@@ -146,9 +150,9 @@ function seafront(parent, planting) {
     for (const x of [-.305, .305]) box(planters, cedarEdge, [x, .531, 0], [.067, .061, depth])
     for (const edge of [-.447, .447]) box(planters, cedarEdge, [0, .531, edge], [width, .06, .062])
     for (const side of [-1, 1]) box(planters, cedarEdge, [side * .312, .225, 0], [.045, .054, depth])
-    planting.shrub(parent, quay + .27, .639, z, .365, [1, 2, 4, 6])
-    planting.cluster(parent, [quay - .027, .432, z + .01], [.30, .39, .55], [2, 4, 6], 78, .138, false)
-    if (i % 2 === 0) planting.flowers(parent, quay + .25, .703, z, 3, .252)
+    planting.cluster(parent, [quay + .29, .66, z], [.43, .28, .61], [1, 2, 4, 6], 122, .15)
+    planting.cluster(parent, [quay - .027, .432, z + .01], [.30, .39, .54], [2, 4, 6], 96, .119, false)
+    if (i % 2 === 0) planting.flowers(parent, quay + .25, .745, z, 4, .238)
   }
 
   for (const z of [5.93, 7.23, 8.54, 9.85, 11.16]) {
@@ -165,7 +169,7 @@ function seafront(parent, planting) {
 
 function shopDistrict(parent, planting) {
   shop(parent, 8.27, pavingTop, .82, -.72, {
-    wallColor: 0xc1b795, roofColor: 0x869270, name: "小波商店", awningColor: 0xc0bb91,
+    wallColor: 0xcfbf9e, roofColor: 0xa2ac7c, name: "小波商店", awningColor: 0xe2d4a9,
     width: 3.84, depth: 2.77, height: 3.08,
   })
   kiosk(parent, 7.31, pavingTop, 3.21, -.233)
@@ -212,18 +216,21 @@ export function makeWorld(scene) {
   shopDistrict(fixed, planting)
 
   tile(fixed, shadow, [-.91, pavingTop + .004, .49], 3.72, 2.86)
-  shelter(fixed, -.96, pavingTop, .53)
-  busSign(fixed, -2.77, pavingTop, 1.35)
+  const waitingArea = shelter(fixed, -.96, pavingTop, .53)
+  busSign(fixed, -2.78, pavingTop, 1.39)
   streetClutter(fixed, -3.52, pavingTop, 2.83)
   scooter(fixed, 3.44, -.23, -.25)
   tile(fixed, shadow, [3.45, .023, -.25], 1.76, 2.28)
   lights(fixed, -3.81, .48, pavingTop, -1.42)
-  planting.tree(fixed, -3.43, pavingTop, -.78, 4.39)
+  planting.tree(fixed, -3.41, pavingTop, -.95, 4.28)
   box(fixed, cedar, [-.52, pavingTop + .124, -2.54], [1.74, .268, 1.16])
   box(fixed, soil, [-.52, pavingTop + .27, -2.54], [1.61, .035, 1.04])
   planting.tree(fixed, -.62, pavingTop + .27, -2.64, 3.62, true)
   planting.shrub(fixed, -.02, pavingTop + .22, -2.41, .45)
   planting.shrub(fixed, -4.10, pavingTop + .032, -2.75, .44)
+  for (const [x, z, radius] of [[-3.41, -.95, 1.32], [-2.78, 1.39, .84], [-.68, -2.57, 1.58], [-4.18, 3.28, .55]]) {
+    tile(fixed, shadow, [x, pavingTop + .004, z], radius, radius)
+  }
   planting.shrub(fixed, -3.94, .061, 6.84, .62, [0, 4, 6])
   planting.flowers(fixed, -3.93, .319, 6.89, 5, .36)
   for (const [x, z, seed] of [[-5.81, 4.95, 24], [-6.22, -.45, 91], [-8.83, 3.07, 31], [-7.12, 7.66, 96]]) {
@@ -231,9 +238,13 @@ export function makeWorld(scene) {
   }
   planting.finish(fixed)
   batchStatic(fixed)
+  const { actor: seated } = passenger(waitingArea, .56, .62, .514)
+  seated.scale.setScalar(1.13)
+  const footShadow = tile(scene, shadow, [0, 0, 0], .75, .58)
+  footShadow.visible = false
 
   const boats = [
-    boat(scene, -6.76, -2.80, -.027, 0x537e98, 0xd6894d, 1.13),
+    boat(scene, -6.90, -2.76, -.10, 0x427d9e, 0xe89551, 1.17),
     boat(scene, -9.11, -6.60, .035, 0xa26348, 0x688778, .88),
     boat(scene, -11.78, -6.43, .110, 0x667a76, 0x767b5c, .91),
   ]
@@ -245,5 +256,5 @@ export function makeWorld(scene) {
   const bird = floatingBird(scene)
   const secondBird = floatingBird(scene)
   secondBird.scale.setScalar(.80)
-  return { water, boats, birds: [bird, secondBird] }
+  return { water, boats, seated, footShadow, birds: [bird, secondBird] }
 }

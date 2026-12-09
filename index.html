@@ -15,6 +15,8 @@
       <h1>Halte Pelabuhan</h1>
     </header>
     <div class="controls" id="controls" hidden>
+      <button type="button" id="walk" aria-pressed="false">Jalan-jalan</button>
+      <span class="divider" aria-hidden="true"></span>
       <div class="angles" role="group" aria-label="Sudut kamera">
         <button type="button" data-angle="oblique" aria-pressed="true">Serong</button>
         <button type="button" data-angle="front" aria-pressed="false">Depan</button>
@@ -23,6 +25,7 @@
       <button type="button" class="reset" id="reset" aria-label="Atur ulang kamera" title="Atur ulang kamera (Home)">↺</button>
     </div>
     <p class="help" id="help">
+      <span class="walk-help" hidden>Klik atau ketuk jalan untuk melangkah</span>
       <span class="mouse-help">Seret untuk memutar <span aria-hidden="true">·</span> Gulir untuk zoom</span>
       <span class="touch-help">Geser untuk memutar <span aria-hidden="true">·</span> Cubit untuk zoom</span>
     </p>
